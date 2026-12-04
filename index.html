@@ -637,6 +637,7 @@ footer{padding:70px 0 50px;border-top:1px solid #221E1A;position:relative;z-inde
     </div>
     <div class="rv">
       <form id="f" novalidate>
+        <input type="text" name="website" style="position:absolute;left:-9999px;opacity:0" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="fstep-bar"><i id="fbar"></i></div>
         <div class="fstep on" id="st1">
           <p class="fstep-t">Etapa 1 de 3 · Seu perfil</p>
@@ -681,10 +682,10 @@ footer{padding:70px 0 50px;border-top:1px solid #221E1A;position:relative;z-inde
         </div>
       </form>
       <div class="ticket-wrap" id="t" aria-live="polite">
-        <div class="ticket" id="tkt" data-cur="Wakke"><small>WAKE · SELEÇÃO</small><strong id="tn">Nome</strong><em>Falta só um passo.</em><div class="perf">CREATOR · AGÊNCIA DE LIVES</div><img class="seal" src="img/o-seal.png" alt="Selo Wakke"></div>
-        <p style="margin:30px 0 10px;color:#E3D8C8;font-size:17px">Agora aplica direto no TikTok pra entrar na fila.</p>
+        <div class="ticket" id="tkt" data-cur="Wakke"><small>WAKKE · PRÉ-SELEÇÃO</small><strong id="tn">Nome</strong><em>Recebemos sua aplicação.</em><div class="perf">CREATOR · AGÊNCIA DE LIVES</div><img class="seal" src="img/o-seal.png" alt="Selo Wakke"></div>
+        <p style="margin:30px 0 6px;color:#E3D8C8;font-size:17px">Agora aplica direto no TikTok pra completar.</p>
+        <p style="margin:0 0 16px;color:#9A968F;font-size:14px">Isso não garante entrada automática. O nosso time vai analisar o seu perfil e te chamar no WhatsApp.</p>
         <a id="tiktok-cta" class="btn" href="https://www.tiktok.com/t/ZSsGDUntP/" target="_blank" rel="noopener noreferrer" style="margin-top:10px">Aplicar no TikTok <span class="ar">→</span></a>
-        <p style="margin:18px 0 0;color:#8A8278;font-size:13px">O nosso time vai analisar o seu perfil e te chamar no WhatsApp.</p>
       </div>
     </div>
   </div>
@@ -915,10 +916,27 @@ f.n.addEventListener("keydown", e => { if(e.key==="Enter"){e.preventDefault();$(
 f.u.addEventListener("keydown", e => { if(e.key==="Enter"){e.preventDefault();$("#goU").click();} });
 f.w.addEventListener("keydown", e => { if(e.key==="Enter"){e.preventDefault();$("#goW").click();} });
 /* submit (finalizar ou pular email) */
-f.addEventListener("submit", ev => { ev.preventDefault();
+f.addEventListener("submit", async ev => { ev.preventDefault();
   const em = f.em.value.trim();
   if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { $("#e5").textContent = "Confere o e-mail."; shake(); return; }
-  /* sistema real: POST /api/aplicacao {nome, arroba, whatsapp, email, horas_dia, faz_live, seguidores} */
+  const btn = f.querySelector('[type="submit"]'); btn.disabled = true; btn.style.opacity = ".5";
+  try {
+    await fetch("/api/aplicacao", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nome: f.n.value.trim(),
+        arroba: f.u.value.trim(),
+        whatsapp: f.w.value.replace(/\D/g, ""),
+        email: em,
+        horas_dia: f.querySelector('input[name="h"]:checked')?.value || "",
+        faz_live: f.querySelector('input[name="x"]:checked')?.value || "",
+        seguidores: f.querySelector('input[name="s"]:checked')?.value || "",
+        website: "",
+      }),
+    });
+  } catch (e) { /* email falhou mas tudo bem, mostra o card */ }
+  btn.disabled = false; btn.style.opacity = "1";
   $("#fbar").style.width = "100%";
   $("#tn").textContent = f.n.value.trim().split(" ")[0];
   f.style.display = "none"; $("#t").style.display = "block";
