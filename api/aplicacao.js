@@ -1,9 +1,59 @@
+const RATE_LIMIT = new Map();
+const MAX_REQUESTS = 5;
+const WINDOW_MS = 15 * 60 * 1000; // 15 minutos
+
+function getIP(req) {
+  return req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+}
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const entry = RATE_LIMIT.get(ip);
+  if (!entry || now - entry.start > WINDOW_MS) {
+    RATE_LIMIT.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  entry.count++;
+  if (entry.count > MAX_REQUESTS) return true;
+  return false;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitize(str, maxLen) {
+  return escapeHtml(String(str || "").trim().slice(0, maxLen));
+}
+
+const ALLOWED_ORIGINS = ["https://wakegroup.livedecinema.com"];
+
 export default async function handler(req, res) {
+  // CORS
+  const origin = req.headers.origin;
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
+  res.setHeader("Access-Control-Allow-Methods", "POST");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).end();
+
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Método não permitido" });
   }
 
-  // Anti-bot: honeypot field
+  // Rate limit
+  const ip = getIP(req);
+  if (isRateLimited(ip)) {
+    return res.status(429).json({ error: "Muitas tentativas. Aguarde 15 minutos." });
+  }
+
+  // Anti-bot: honeypot
   if (req.body.website) {
     return res.status(200).json({ ok: true });
   }
@@ -11,32 +61,33 @@ export default async function handler(req, res) {
   const { nome, arroba, whatsapp, email, horas_dia, faz_live, seguidores } = req.body;
 
   // Validação server-side
-  if (!nome || nome.trim().length < 2) {
-    return res.status(400).json({ error: "Nome obrigatório" });
+  if (!nome || nome.trim().length < 2 || nome.trim().length > 100) {
+    return res.status(400).json({ error: "Nome inválido" });
   }
-  if (!arroba || arroba.replace("@", "").length < 2) {
-    return res.status(400).json({ error: "@ obrigatório" });
+  if (!arroba || arroba.replace("@", "").length < 2 || arroba.length > 60) {
+    return res.status(400).json({ error: "@ inválido" });
   }
-  if (!whatsapp || whatsapp.replace(/\D/g, "").length < 10) {
+  const cleanPhone = String(whatsapp || "").replace(/\D/g, "");
+  if (cleanPhone.length < 10 || cleanPhone.length > 15) {
     return res.status(400).json({ error: "WhatsApp inválido" });
   }
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120)) {
     return res.status(400).json({ error: "Email inválido" });
   }
 
+  // Sanitização com escape HTML e limite de tamanho
   const data = {
-    nome: nome.trim(),
-    arroba: arroba.trim(),
-    whatsapp: whatsapp.replace(/\D/g, ""),
-    email: email ? email.trim() : "",
-    horas_dia: horas_dia || "",
-    faz_live: faz_live || "",
-    seguidores: seguidores || "",
-    origem: "site",
+    nome: sanitize(nome, 100),
+    arroba: sanitize(arroba, 60),
+    whatsapp: sanitize(cleanPhone, 15),
+    email: sanitize(email, 120),
+    horas_dia: sanitize(horas_dia, 30),
+    faz_live: sanitize(faz_live, 30),
+    seguidores: sanitize(seguidores, 30),
     data: new Date().toISOString(),
   };
 
-  // Envia email de notificação
+  // Envia email
   const RESEND_KEY = process.env.RESEND_API_KEY;
   if (RESEND_KEY) {
     try {
@@ -63,7 +114,7 @@ export default async function handler(req, res) {
                 <tr><td style="padding:12px 0;border-bottom:1px solid #2E2822;color:#A89E90;font-size:12px;text-transform:uppercase;letter-spacing:0.1em">Faz live</td><td style="padding:12px 0;border-bottom:1px solid #2E2822;font-size:16px">${data.faz_live}</td></tr>
                 <tr><td style="padding:12px 0;color:#A89E90;font-size:12px;text-transform:uppercase;letter-spacing:0.1em">Seguidores</td><td style="padding:12px 0;font-size:16px">${data.seguidores}</td></tr>
               </table>
-              <p style="margin:28px 0 0;font-size:13px;color:#5E5B57">Enviado pelo formulário de wakegroup.livedecinema.com</p>
+              <p style="margin:28px 0 0;font-size:13px;color:#5E5B57">IP: ${escapeHtml(ip)} · wakegroup.livedecinema.com</p>
             </div>
           `,
         }),
