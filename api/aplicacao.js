@@ -48,7 +48,7 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           from: "Wakke Site <onboarding@resend.dev>",
-          to: "team.wakelive@gmail.com",
+          to: "proddosander@gmail.com",
           subject: `Nova aplicação: ${data.nome} (@${data.arroba.replace("@", "")})`,
           html: `
             <div style="font-family:Inter,system-ui,sans-serif;max-width:560px;margin:0 auto;background:#0B0908;color:#F4EDE1;padding:40px 32px;border-radius:16px">
