@@ -438,8 +438,9 @@ footer{padding:70px 0 50px;border-top:1px solid #221E1A;position:relative;z-inde
 .fstep{display:none}.fstep.on{display:block;animation:fin .45s var(--ease)}
 @keyframes fin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 .fstep-bar{height:3px;border-radius:3px;background:rgba(244,237,225,.1);overflow:hidden;margin-bottom:18px}
-.fstep-bar i{display:block;height:100%;width:33%;background:var(--au);transition:width .5s var(--ease)}
-.fstep-t{margin:0 0 6px;font:700 11px/1 var(--fb);letter-spacing:.24em;text-transform:uppercase;color:var(--au)}
+.fstep-bar i{display:block;height:100%;width:16%;background:var(--au);transition:width .5s var(--ease)}
+.fstep-t{margin:0 0 6px;font:400 clamp(28px,3vw,38px)/1.05 var(--fx);text-transform:uppercase;color:var(--cr)}
+.fstep-sub{margin:0 0 22px;font-size:15px;color:#9A968F}
 .chips{border:0;padding:0;margin:20px 0 0;min-width:0}
 .chips legend{padding:0;margin:0 0 10px;font:500 15px/1.35 var(--fb);color:var(--cr)}
 .chips div{display:flex;flex-wrap:wrap;gap:8px}
@@ -643,14 +644,37 @@ footer{padding:70px 0 50px;border-top:1px solid #221E1A;position:relative;z-inde
           <button class="btn" type="button" id="next">Continuar <span class="ar">→</span></button>
         </div>
         <div class="fstep" id="st2">
-          <p class="fstep-t">Etapa 2 de 3 · Como falar com você</p>
-          <label for="n">Seu nome</label><input id="n" name="n" autocomplete="name" required>
-          <label for="u">Seu @ no TikTok</label><input id="u" name="u" placeholder="@" autocomplete="off" required>
-          <label for="w">WhatsApp com DDD</label><input id="w" name="w" type="tel" inputmode="tel" autocomplete="tel" required>
-          <label for="em">E-mail <span style="font-weight:400;letter-spacing:0;text-transform:none;color:#8A8278">(opcional)</span></label><input id="em" name="em" type="email" inputmode="email" autocomplete="email">
-          <div class="err" id="e" role="alert" aria-live="polite"></div>
-          <button class="btn" type="submit">Continuar <span class="ar">→</span></button>
-          <button class="back" type="button" id="back">← Voltar</button>
+          <p class="fstep-t">Seu nome</p>
+          <p class="fstep-sub">É por ele que a gente vai te chamar.</p>
+          <input id="n" name="n" autocomplete="name" placeholder="Nome" required>
+          <div class="err" id="e2" role="alert" aria-live="polite"></div>
+          <button class="btn" type="button" id="goN">Continuar <span class="ar">→</span></button>
+          <button class="back" type="button" id="bk2">← Voltar</button>
+        </div>
+        <div class="fstep" id="st3">
+          <p class="fstep-t">Seu @ no TikTok</p>
+          <p class="fstep-sub">Pra gente achar seu perfil.</p>
+          <input id="u" name="u" placeholder="@seuuser" autocomplete="off" required>
+          <div class="err" id="e3" role="alert" aria-live="polite"></div>
+          <button class="btn" type="button" id="goU">Continuar <span class="ar">→</span></button>
+          <button class="back" type="button" id="bk3">← Voltar</button>
+        </div>
+        <div class="fstep" id="st4">
+          <p class="fstep-t">WhatsApp com DDD</p>
+          <p class="fstep-sub">O time te chama por aqui.</p>
+          <input id="w" name="w" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 99999-9999" required>
+          <div class="err" id="e4" role="alert" aria-live="polite"></div>
+          <button class="btn" type="button" id="goW">Continuar <span class="ar">→</span></button>
+          <button class="back" type="button" id="bk4">← Voltar</button>
+        </div>
+        <div class="fstep" id="st5">
+          <p class="fstep-t">E-mail</p>
+          <p class="fstep-sub">Opcional. Pra mandar novidades do time.</p>
+          <input id="em" name="em" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com">
+          <div class="err" id="e5" role="alert" aria-live="polite"></div>
+          <button class="btn" type="submit">Finalizar <span class="ar">→</span></button>
+          <button class="btn ghostb" type="submit" id="skipEmail" style="margin-top:10px;font-size:12px;min-height:44px;padding:0 20px">Pular</button>
+          <button class="back" type="button" id="bk5">← Voltar</button>
         </div>
       </form>
       <div class="ticket-wrap" id="t" aria-live="polite">
@@ -849,28 +873,52 @@ let lastY = 0; function headerFrame() { const y = scrollY; if (Math.abs(y - last
   addEventListener("pointermove", e => { x = e.clientX; y = e.clientY; const m = e.target.closest("[data-cur]"), l = e.target.closest("a,button,summary,input,select,label"); cur.classList.toggle("big", !!m && !l); cur.classList.toggle("link", !!l); if (m && !l) lab.textContent = m.dataset.cur; });
   (function loop() { cx += (x - cx) * .22; cy += (y - cy) * .22; cur.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`; requestAnimationFrame(loop); })(); })();
 
-/* formulário em 3 etapas → ingresso → TikTok */
-const f = $("#f");
+/* formulário step-by-step → ingresso → TikTok */
+const f = $("#f"), steps = ["st1","st2","st3","st4","st5"], pcts = ["16%","33%","50%","66%","83%"];
 const shake = () => { f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); };
-const go = k => { $("#st1").classList.toggle("on", k === 1); $("#st2").classList.toggle("on", k === 2); $("#fbar").style.width = k === 1 ? "33%" : k === 2 ? "66%" : "100%"; };
+const go = k => { steps.forEach((s,i) => { const el = $("#"+s); if(el) el.classList.toggle("on", i === k); }); $("#fbar").style.width = pcts[k] || "100%"; };
+const focusIn = (el, ms) => setTimeout(() => el && el.focus({ preventScroll: true }), ms || 300);
+
+/* step 1 → 2 */
 $("#next").addEventListener("click", () => {
   const miss = ["h", "x", "s"].find(k => !f.querySelector(`input[name="${k}"]:checked`));
   if (miss) { $("#e1").textContent = "Escolhe uma opção em cada pergunta."; shake(); return; }
-  $("#e1").textContent = ""; go(2); setTimeout(() => f.n.focus({ preventScroll: true }), 300);
+  $("#e1").textContent = ""; go(1); focusIn(f.n);
 });
-$("#back").addEventListener("click", () => go(1));
+/* step 2: nome → 3 */
+$("#goN").addEventListener("click", () => {
+  const n = f.n.value.trim();
+  if (!n) { $("#e2").textContent = "Escreve seu nome."; shake(); return; }
+  $("#e2").textContent = ""; go(2); focusIn(f.u);
+});
+/* step 3: @ → 4 */
+$("#goU").addEventListener("click", () => {
+  const u = f.u.value.trim();
+  if (u.replace("@","").length < 2) { $("#e3").textContent = "Falta o seu @."; shake(); return; }
+  $("#e3").textContent = ""; go(3); focusIn(f.w);
+});
+/* step 4: whats → 5 */
+$("#goW").addEventListener("click", () => {
+  const w = f.w.value.replace(/\D/g,"");
+  if (w.length < 10) { $("#e4").textContent = "Confere o WhatsApp com DDD."; shake(); return; }
+  $("#e4").textContent = ""; go(4); focusIn(f.em);
+});
+/* backs */
+$("#bk2").addEventListener("click", () => go(0));
+$("#bk3").addEventListener("click", () => { go(1); focusIn(f.n); });
+$("#bk4").addEventListener("click", () => { go(2); focusIn(f.u); });
+$("#bk5").addEventListener("click", () => { go(3); focusIn(f.w); });
+/* enter pra avançar nos inputs */
+f.n.addEventListener("keydown", e => { if(e.key==="Enter"){e.preventDefault();$("#goN").click();} });
+f.u.addEventListener("keydown", e => { if(e.key==="Enter"){e.preventDefault();$("#goU").click();} });
+f.w.addEventListener("keydown", e => { if(e.key==="Enter"){e.preventDefault();$("#goW").click();} });
+/* submit (finalizar ou pular email) */
 f.addEventListener("submit", ev => { ev.preventDefault();
-  if (!$("#st2").classList.contains("on")) { $("#next").click(); return; }
-  const n = f.n.value.trim(), u = f.u.value.trim(), w = f.w.value.replace(/\D/g, ""), em = f.em.value.trim(), e = $("#e");
-  const bad = (msg, el) => { e.textContent = msg; el.focus(); shake(); };
-  if (!n) return bad("Escreve seu nome. É por ele que a gente vai te chamar.", f.n);
-  if (u.replace("@", "").length < 2) return bad("Falta o seu @.", f.u);
-  if (w.length < 10) return bad("Confere o WhatsApp com DDD.", f.w);
-  if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return bad("Confere o e-mail.", f.em);
-  e.textContent = "";
+  const em = f.em.value.trim();
+  if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { $("#e5").textContent = "Confere o e-mail."; shake(); return; }
   /* sistema real: POST /api/aplicacao {nome, arroba, whatsapp, email, horas_dia, faz_live, seguidores} */
   $("#fbar").style.width = "100%";
-  $("#tn").textContent = n.split(" ")[0];
+  $("#tn").textContent = f.n.value.trim().split(" ")[0];
   f.style.display = "none"; $("#t").style.display = "block";
 });
 
